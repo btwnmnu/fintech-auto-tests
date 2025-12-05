@@ -1,0 +1,1 @@
+# fintech-auto-tests
