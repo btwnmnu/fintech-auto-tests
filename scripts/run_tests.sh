@@ -89,10 +89,10 @@ echo -e "\n${BLUE}Running $TEST_TYPE tests...${NC}\n"
 
 case $TEST_TYPE in
     api)
-        pytest tests/api/ -m api
+        pytest -m api
         ;;
     ui)
-        pytest tests/ui/ -m ui
+        pytest  -m ui
         ;;
     all)
         pytest tests/

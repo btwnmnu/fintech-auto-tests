@@ -20,10 +20,10 @@
    pytest
    
    # API tests only
-   pytest -m api -v
+   pytest -m api
    
    # UI tests only
-   pytest -m ui -v
+   pytest -m ui
    ```
 
 4. **View Allure report:**

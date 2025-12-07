@@ -147,12 +147,12 @@ pytest -m regression -v
 
 ### API tests only (fast feedback)
 ```bash
-pytest -m api -v
+pytest -m api
 ```
 
 ### UI tests only
 ```bash
-pytest -m ui -v
+pytest -m ui
 ```
 
 ### Skip slow tests during development

@@ -116,12 +116,12 @@ pytest
 
 Run only API tests:
 ```bash
-pytest tests/api/ -m api
+pytest -m api
 ```
 
 Run only UI tests:
 ```bash
-pytest tests/ui/ -m ui
+pytest -m ui
 ```
 
 ### Using Environment Variables
