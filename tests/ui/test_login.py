@@ -2,6 +2,9 @@ import pytest
 from pages.login_page import LoginPage
 from pages.dashboard_page import DashboardPage
 
+
+@pytest.mark.ui
+@pytest.mark.regression
 class TestLoginUI:
 
     @pytest.fixture(autouse=True)
@@ -9,6 +12,7 @@ class TestLoginUI:
         self.login_page = LoginPage(page)
         self.dashboard_page = DashboardPage(page)
 
+    @pytest.mark.smoke
     def test_user_can_login_via_ui(self, reg_new_user):
         self.login_page.open()
         self.login_page.login(reg_new_user['username'], reg_new_user['password'])

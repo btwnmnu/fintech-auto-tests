@@ -1,20 +1,20 @@
-import random
-
 import pytest
-from faker import Faker
 from playwright.sync_api import expect
 
 from pages.login_page import LoginPage
 from pages.dashboard_page import DashboardPage
 from pages.transfer_page import TransferPage
 from services.wallet_api import WalletClient
+from utils.data_generators import (
+    generate_user_data,
+    generate_wallet_balance,
+    generate_transfer_amount,
+    generate_currency_data
+)
 
-fake = Faker()
 
-wallet_balance = round(random.uniform(1000, 10000), 2)
-amount = round(random.uniform(100, 1000), 2)
-currency_data = random.choice([{'name': 'EUR', 'symbol': '€'}, {'name': 'USD', 'symbol': '$'}])
-
+@pytest.mark.ui
+@pytest.mark.regression
 class TestTransfersUI:
 
     @pytest.fixture(autouse=True)
@@ -27,28 +27,39 @@ class TestTransfersUI:
 
     @pytest.fixture()
     def reg_sender_and_receiver(self, auth_client, wallet_client):
+        wallet_balance = generate_wallet_balance()
+        currency_data = generate_currency_data()
+        
+        sender_data = generate_user_data()
         sender_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": sender_data['username'],
+            "password": sender_data['password'],
+            "full_name": sender_data['full_name']
         }
         auth_client.register(sender_info["username"], sender_info["password"], full_name=sender_info["full_name"])
         sender_info['access_token'] = auth_client.login(sender_info["username"], sender_info["password"]).json()["access_token"]
         wallet_client.deposit(sender_info['access_token'], currency_data['name'], wallet_balance)
 
+        receiver_data = generate_user_data()
         receiver_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": receiver_data['username'],
+            "password": receiver_data['password'],
+            "full_name": receiver_data['full_name']
         }
         auth_client.register(receiver_info["username"], receiver_info["password"], full_name=receiver_info["full_name"])
         receiver_info['access_token'] = auth_client.login(receiver_info["username"], receiver_info["password"]).json()["access_token"]
 
-        return {"receiver_info": receiver_info, "sender_info": sender_info}
+        return {
+            "receiver_info": receiver_info,
+            "sender_info": sender_info,
+            "currency_data": currency_data
+        }
 
     def test_send_money(self, reg_sender_and_receiver):
         sender_info = reg_sender_and_receiver['sender_info']
         receiver_info = reg_sender_and_receiver['receiver_info']
+        currency_data = reg_sender_and_receiver['currency_data']
+        amount = generate_transfer_amount()
 
         self.login_page.open()
         self.login_page.login(sender_info['username'], sender_info['password'])

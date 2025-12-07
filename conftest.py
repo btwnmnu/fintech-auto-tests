@@ -1,12 +1,10 @@
 import pytest
-from faker import Faker
 
 from services.auth_api import AuthClient
 from services.wallet_api import WalletClient
 from services.money_request_api import RequestClient
 from services.transaction_api import TransactionClient
-
-fake = Faker()
+from utils.data_generators import generate_user_data
 
 
 @pytest.fixture()
@@ -31,12 +29,7 @@ def money_request_client():
 
 @pytest.fixture()
 def reg_new_user(auth_client):
-    user_info = {
-        'username': fake.user_name(),
-        'email': fake.email(),
-        'full_name': fake.name(),
-        'password': fake.password()
-    }
+    user_info = generate_user_data()
     auth_client.register(
         username=user_info['username'],
         password=user_info['password'],

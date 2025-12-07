@@ -1,3 +1,14 @@
-import os
+"""
+Configuration module exports.
+"""
+from config.settings import (
+    BASE_URL,
+    ENVIRONMENT,
+    settings,
+)
 
-BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
+__all__ = [
+    'BASE_URL',
+    'ENVIRONMENT',
+    'settings',
+]

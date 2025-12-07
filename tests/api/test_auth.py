@@ -1,15 +1,19 @@
-from faker import Faker
+import pytest
+from config.constants import DEFAULT_MONTHLY_LIMIT, DEFAULT_SAVINGS_BALANCE
+from utils.data_generators import generate_user_data
 
-fake = Faker()
 
-
+@pytest.mark.api
+@pytest.mark.regression
 class TestAuth:
 
+    @pytest.mark.smoke
     def test_register_and_login_user_successfully(self, auth_client):
-        username = fake.user_name()
-        email = fake.email()
-        full_name = fake.name()
-        password = fake.password()
+        user_data = generate_user_data()
+        username = user_data['username']
+        email = user_data['email']
+        full_name = user_data['full_name']
+        password = user_data['password']
 
         response = auth_client.register(username, password, email, full_name)
         assert response.status_code == 201
@@ -19,8 +23,8 @@ class TestAuth:
         assert data["email"] == email
         assert data["full_name"] == full_name
         assert len(data["wallets"]) == 2
-        assert data['monthly_limit'] == 1000.0
-        assert data['savings_balance'] == 0.0
+        assert data['monthly_limit'] == DEFAULT_MONTHLY_LIMIT
+        assert data['savings_balance'] == DEFAULT_SAVINGS_BALANCE
         assert data['avatar'] is None
 
         response = auth_client.login(username, password)
@@ -43,6 +47,6 @@ class TestAuth:
         assert data["email"] == user_info['email']
         assert data["full_name"] == user_info['full_name']
         assert len(data["wallets"]) == 2
-        assert data['monthly_limit'] == 1000.0
-        assert data['savings_balance'] == 0.0
+        assert data['monthly_limit'] == DEFAULT_MONTHLY_LIMIT
+        assert data['savings_balance'] == DEFAULT_SAVINGS_BALANCE
         assert data['avatar'] is None

@@ -1,40 +1,54 @@
-import random
-
 import pytest
-from faker import Faker
 
-fake = Faker()
+from utils.data_generators import (
+    generate_user_data,
+    generate_wallet_balance,
+    generate_transfer_amount,
+    generate_currency
+)
 
-wallet_balance = round(random.uniform(1000, 10000), 2)
-amount = round(random.uniform(100, 1000), 2)
-currency = random.choice(['EUR', 'USD'])
 
+@pytest.mark.api
+@pytest.mark.regression
 class TestMoneyRequest:
 
     @pytest.fixture()
     def reg_sender_and_receiver(self, auth_client, wallet_client):
+        wallet_balance = generate_wallet_balance()
+        currency = generate_currency()
+        
+        sender_data = generate_user_data()
         sender_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": sender_data['username'],
+            "password": sender_data['password'],
+            "full_name": sender_data['full_name']
         }
         auth_client.register(sender_info["username"], sender_info["password"], full_name=sender_info["full_name"])
         sender_info['access_token'] = auth_client.login(sender_info["username"], sender_info["password"]).json()["access_token"]
 
+        receiver_data = generate_user_data()
         receiver_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": receiver_data['username'],
+            "password": receiver_data['password'],
+            "full_name": receiver_data['full_name']
         }
         auth_client.register(receiver_info["username"], receiver_info["password"], full_name=receiver_info["full_name"])
         receiver_info['access_token'] = auth_client.login(receiver_info["username"], receiver_info["password"]).json()["access_token"]
         wallet_client.deposit(receiver_info['access_token'], currency, wallet_balance)
 
-        return {"receiver_info": receiver_info, "sender_info": sender_info}
+        return {
+            "receiver_info": receiver_info,
+            "sender_info": sender_info,
+            "wallet_balance": wallet_balance,
+            "currency": currency
+        }
 
     def test_request_money(self, reg_sender_and_receiver, money_request_client, auth_client):
         request_sender_info = reg_sender_and_receiver['sender_info']
         request_receiver_info = reg_sender_and_receiver['receiver_info']
+        wallet_balance = reg_sender_and_receiver['wallet_balance']
+        currency = reg_sender_and_receiver['currency']
+        amount = generate_transfer_amount()
 
         response = money_request_client.create_request(
             token=request_sender_info["access_token"],

@@ -1,11 +1,16 @@
-import random
+import pytest
+from config.constants import DEFAULT_WALLET_BALANCE
+from utils.data_generators import generate_transfer_amount
 
-amount = round(random.uniform(100, 1000), 2)
 
+@pytest.mark.api
+@pytest.mark.regression
+@pytest.mark.slow
 class TestCurrencyExchange:
 
     def test_currency_exchange(self, reg_new_user, wallet_client, auth_client, transaction_client):
         access_token = reg_new_user['access_token']
+        amount = generate_transfer_amount()
         wallet_client.deposit(access_token, "USD", amount)
 
         response = wallet_client.swap(
@@ -24,7 +29,7 @@ class TestCurrencyExchange:
         all_wallets = profile_response.json()["wallets"]
         usd_wallet = next(w for w in all_wallets if w["currency"] == "USD")
         eur_wallet = next(w for w in all_wallets if w["currency"] == "EUR")
-        assert usd_wallet["balance"] == 0.0
+        assert usd_wallet["balance"] == DEFAULT_WALLET_BALANCE
         assert eur_wallet["balance"] == converted_amount
 
         history_response_data = transaction_client.get_history(access_token).json()

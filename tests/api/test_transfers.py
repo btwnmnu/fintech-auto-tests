@@ -1,55 +1,57 @@
-import random
-
 import pytest
-from faker import Faker
 
-fake = Faker()
+from config.constants import DEFAULT_TRANSACTION_CATEGORY
+from utils.data_generators import (
+    generate_user_data,
+    generate_wallet_balance,
+    generate_transfer_amount,
+    generate_currency,
+    generate_transaction_category
+)
 
-wallet_balance = round(random.uniform(1000, 10000), 2)
-amount = round(random.uniform(100, 1000), 2)
-currency = random.choice(['EUR', 'USD'])
-category = random.choice([
-    "Food",
-    "Transport",
-    "Shopping",
-    "Entertainment",
-    "Utilities",
-    "Health",
-    "Transfer",
-    "Top Up",
-    "Exchange",
-    "Salary",
-    "General",
-    "Refund",
-    "Invoice",
-])
 
+@pytest.mark.api
+@pytest.mark.regression
 class TestTransfers:
 
     @pytest.fixture()
     def reg_sender_and_receiver(self, auth_client, wallet_client):
+        wallet_balance = generate_wallet_balance()
+        currency = generate_currency()
+        
+        sender_data = generate_user_data()
         sender_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": sender_data['username'],
+            "password": sender_data['password'],
+            "full_name": sender_data['full_name']
         }
         auth_client.register(sender_info["username"], sender_info["password"], full_name=sender_info["full_name"])
         sender_info['access_token'] = auth_client.login(sender_info["username"], sender_info["password"]).json()["access_token"]
         wallet_client.deposit(sender_info['access_token'], currency, wallet_balance)
 
+        receiver_data = generate_user_data()
         receiver_info = {
-            "username": fake.user_name(),
-            "password": fake.password(),
-            "full_name": fake.name()
+            "username": receiver_data['username'],
+            "password": receiver_data['password'],
+            "full_name": receiver_data['full_name']
         }
         auth_client.register(receiver_info["username"], receiver_info["password"], full_name=receiver_info["full_name"])
         receiver_info['access_token'] = auth_client.login(receiver_info["username"], receiver_info["password"]).json()["access_token"]
 
-        return {"receiver_info": receiver_info, "sender_info": sender_info}
+        return {
+            "receiver_info": receiver_info,
+            "sender_info": sender_info,
+            "wallet_balance": wallet_balance,
+            "currency": currency
+        }
 
     def test_send_money(self, reg_sender_and_receiver, auth_client, transaction_client):
         sender_info = reg_sender_and_receiver['sender_info']
         receiver_info = reg_sender_and_receiver['receiver_info']
+        wallet_balance = reg_sender_and_receiver['wallet_balance']
+        currency = reg_sender_and_receiver['currency']
+        amount = generate_transfer_amount()
+        category = generate_transaction_category()
 
         response = transaction_client.send_money(
             token=sender_info["access_token"],
@@ -81,13 +83,15 @@ class TestTransfers:
         transfer_in = next(t for t in receiver_transactions if t['type'] == 'transfer_in')
         assert transfer_in['currency'] == currency
         assert transfer_in['amount'] == amount
-        assert transfer_in['category'] == 'Transfer'
+        assert transfer_in['category'] == DEFAULT_TRANSACTION_CATEGORY
         assert transfer_in['counterparty'] == sender_info["username"]
         assert transfer_in['counterparty_full_name'] == sender_info["full_name"]
 
     def test_insufficient_funds_transfer(self, reg_sender_and_receiver, transaction_client):
         sender_info = reg_sender_and_receiver['sender_info']
         receiver_info = reg_sender_and_receiver['receiver_info']
+        wallet_balance = reg_sender_and_receiver['wallet_balance']
+        currency = reg_sender_and_receiver['currency']
 
         response = transaction_client.send_money(
             token=sender_info["access_token"],

@@ -20,3 +20,5 @@ env/
 # Testing
 .pytest_cache/
 reports/
+allure-results/
+allure-report/

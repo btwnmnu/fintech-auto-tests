@@ -1,13 +1,11 @@
-import random
-
 import pytest
-from faker import Faker
 from pages.login_page import LoginPage
 from pages.wallet_page import WalletPage
+from utils.data_generators import generate_new_wallet_currency
 
-fake = Faker()
-new_wallet_currency = random.choice(['BTC', 'GBP', 'RUB'])
 
+@pytest.mark.ui
+@pytest.mark.regression
 class TestWalletsUI:
 
     @pytest.fixture(autouse=True)
@@ -16,6 +14,8 @@ class TestWalletsUI:
         self.wallet_page = WalletPage(page)
 
     def test_user_can_create_new_wallet(self, reg_new_user):
+        new_wallet_currency = generate_new_wallet_currency()
+        
         self.login_page.open()
         self.login_page.login(reg_new_user['username'], reg_new_user['password'])
         self.wallet_page.open_create_modal()
